@@ -1,0 +1,4 @@
+pandas>=2.0
+pyarrow>=14
+geonamescache>=3.0
+reverse_geocoder>=1.5
