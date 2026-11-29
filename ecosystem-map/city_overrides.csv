@@ -1,0 +1,5 @@
+country,city,geonameid,note
+India,New Delhi,1261481,GeoNames lists New Delhi as an alternate name of Delhi; keep it as its own place
+India,New Dheli,1261481,misspelling of New Delhi
+Germany,Magedburg,2874545,misspelling of Magdeburg
+Germany,Freiburg i. Br.,2925177,"i. Br. = im Breisgau (Freiburg im Breisgau)"
