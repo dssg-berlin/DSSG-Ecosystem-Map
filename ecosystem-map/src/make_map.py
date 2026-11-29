@@ -131,8 +131,9 @@ const Panel = L.Control.extend({
       const btn = el("button", label); btn.type = "button"; btn.onclick = () => zoomTo(which); b.appendChild(btn);
     }
     d.appendChild(b);
-    d.appendChild(el("div", "Circles are placed at city level, sized by number of projects. " +
-                            "Projects with no city, an unclear city, or a base outside Germany/India are counted above but not pinned.", "small"));
+    d.appendChild(el("div", "Each circle is the city where projects are based (their headquarters), not where they work or have impact, " +
+                            "sized by number of projects. Projects with no city, an unclear city, or a base outside Germany/India " +
+                            "are counted above but not pinned.", "small"));
     d.appendChild(el("div", "Data: " + DATA.input + ", built " + DATA.built + ".", "small"));
     L.DomEvent.disableClickPropagation(d);
     L.DomEvent.disableScrollPropagation(d);

@@ -62,7 +62,7 @@ Each headquarters `city` is looked up offline in [GeoNames](https://www.geonames
 | `override_skip` | set by hand never to pin this name | no |
 | `hq_outside` | headquartered outside Germany and India | no |
 
-Pins mark the headquarters city, not every place a project works in, and all projects in one city share one point.
+Pins mark the headquarters city, not every place a project works in (see [Limitations](#limitations)), and all projects in one city share one point.
 
 ### Fixing a city name by hand
 
@@ -87,6 +87,7 @@ The to-do sheet's `group` column shows where each project came from, for example
 
 ## Limitations
 
+- Pins show where a project is based (its headquarters city), not where it works or has impact. A rural or nationwide project run from a city appears in that city, so the map shows where civic tech is organised rather than where its social impact lands. This is part of why pins cluster in large cities: `stats.md` reports the share based in places of 100,000+ people (94% for Germany and 98% for India in the November 2026 snapshot). Mapping where projects work would need different data, such as each project's coverage area.
 - City coverage depends on the `city` field in the unified data. In the November 2026 snapshot about half of the Germany and India projects have no city, so they are counted in the side panel but not pinned until a city is filled in (see above).
 - Regions and states given as a city (e.g. "Thuringia", "Ruhrgebiet", "Goa") are left unpinned rather than placed at a region's centre.
 - The unified data is dominated by the Civic Tech Field Guide, so India is likely under-represented; the side panel shows the counts so this stays visible.

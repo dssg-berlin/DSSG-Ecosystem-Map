@@ -216,7 +216,7 @@ def jsonable(v):
     return v
 
 
-def write_stats(res, df, focus, path, input_path):
+def write_stats(res, df, focus, path, input_path, gaz=None):
     lines = ["# Germany and India subset: geocoding stats", "",
              f"Input: `{Path(input_path).name}` ({len(df):,} projects). Run on {date.today().isoformat()}.", ""]
     lines += ["| | Germany | India |", "|---|---:|---:|"]
@@ -238,6 +238,12 @@ def write_stats(res, df, focus, path, input_path):
     places = res[pinned].groupby("map_country").geonameid.nunique()
     lines.append(f"| Distinct places pinned | {int(places.get('Germany', 0)):,} | {int(places.get('India', 0)):,} |")
     lines.append(f"| Mention the country only in `geographic_focus` (not in scope) | {focus.get('Germany', 0):,} | {focus.get('India', 0):,} |")
+    if gaz is not None and pinned.any():
+        pop = res.loc[pinned, "geonameid"].map(lambda i: gaz.place(int(i))["population"])
+        big = pinned.copy()
+        big.loc[pinned] = pop >= 100_000
+        share = {c: cnt(big, c) / cnt(pinned, c) if cnt(pinned, c) else 0 for c in TARGETS}
+        lines.append(f"| Pinned projects based in places of 100,000+ people | {share['Germany']:.0%} | {share['India']:.0%} |")
     hq = res.scope_basis == "hq"
     for c in TARGETS:
         n_hq = cnt(hq, c)
@@ -280,7 +286,7 @@ def main():
     (review.groupby(["map_country", "city", "city_lookup", "geocode_status", "geo_place", "candidate_places"], dropna=False)
            .size().rename("projects").reset_index().sort_values("projects", ascending=False)
            .to_csv(out / "review_needed.csv", index=False))
-    write_stats(res, df, focus_only_count(df), out / "stats.md", a.input)
+    write_stats(res, df, focus_only_count(df), out / "stats.md", a.input, gaz)
     print((out / "stats.md").read_text(encoding="utf-8"))
 
 
