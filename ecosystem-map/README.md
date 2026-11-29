@@ -10,11 +10,12 @@ pip install -r requirements.txt
 python tests/test_geocode.py                 # or: pytest tests
 ```
 
-`run.sh` runs three steps, which can also be run on their own:
+`run.sh` runs four steps, which can also be run on their own:
 
 1. `src/geocode.py` selects the Germany and India projects and geocodes them (`--input` also accepts the `.jsonl`, `.json` and `.csv` exports).
 2. `src/make_map.py` builds `output/map.html`.
-3. `src/check_pins.py` checks every pin independently (see [Checks](#checks)).
+3. `src/make_lookup_sheet.py` lists the projects that still need a city (see [Filling in missing cities](#filling-in-missing-cities)).
+4. `src/check_pins.py` checks every pin independently (see [Checks](#checks)).
 
 Everything runs offline except the map's background tiles and the Leaflet library, which load from the web when `map.html` is opened.
 
@@ -26,6 +27,7 @@ Everything runs offline except the map's background tiles and the Leaflet librar
 | `de_in_projects.geojson` | pinned projects only, one point each |
 | `map.html` | the map: one circle per place, sized by number of projects; click a circle to list them |
 | `review_needed.csv` | city values that were not found, or that matched several places; the list to check by hand |
+| `city_lookup_todo.csv` | every Germany/India-headquartered project not on the map yet, with its website and source link, ready to fill in |
 | `stats.md` | counts per country and geocoding outcome, and the top places |
 
 Like `civictech-unified/unified/`, the output folder is git-ignored, so the data itself is not published from this repository until the team has agreed how each source's reuse terms apply.
@@ -62,18 +64,30 @@ Each headquarters `city` is looked up offline in [GeoNames](https://www.geonames
 
 Pins mark the headquarters city, not every place a project works in, and all projects in one city share one point.
 
-### Fixing a city by hand
+### Fixing a city name by hand
 
 Add a row to `city_overrides.csv` with the country, the city value as it appears in the data, and the GeoNames ID of the right place (from the place's page on geonames.org), or `none` to stop that name being pinned. Then rerun `run.sh`. The file starts with one entry: GeoNames lists "New Delhi" as an alternate name of Delhi, so without it New Delhi projects would be labelled Delhi.
 
+## Filling in missing cities
+
+About half of the Germany and India projects have no city in the source data. They can be filled in by hand:
+
+1. Run `./run.sh` and open `output/city_lookup_todo.csv` (it imports cleanly into Google Sheets or Excel). Each row is one project, grouped by where it came from, with its `website` and `source_link`.
+2. For each project, find where it is based (an imprint/Impressum, "about" or contact page usually says) and type the city into `city`, with the page you used in `evidence_url`. Leave `city` empty if you can't tell; empty rows are skipped.
+3. Save the whole sheet as `city_lookups.csv` in this folder (only the `id`, `city` and `evidence_url` columns are read) and rerun `./run.sh`.
+
+A looked-up city is used in place of whatever city the dataset has for that project, and goes through the same matching as any other city, so a misspelt or unknown name stays off the map and shows up in `review_needed.csv` and again in the to-do sheet with a note. `de_in_projects.csv` records where each city came from in `city_source` (`dataset` or `lookup`), and `stats.md` counts how many pins came from lookups.
+
+The to-do sheet's `group` column shows where each project came from, for example "CTFG (country only)": the Civic Tech Field Guide only records the country for these. Projects from Civic Coding's community pages are listed last, because they look like idea submissions rather than running projects and the team may decide to leave them out.
+
 ## Checks
 
-- `tests/test_geocode.py` covers known spellings and pitfalls (umlauts, old and new Indian city names, list text, ambiguous names, regions, a city searched in the wrong country), the scope rules, the different input formats, and that every override points to a real place in the right country.
+- `tests/test_geocode.py` covers known spellings and pitfalls (umlauts, old and new Indian city names, list text, ambiguous names, regions, a city searched in the wrong country), the scope rules, the different input formats, the lookup sheet round trip, and that every override points to a real place in the right country.
 - `src/check_pins.py` works backwards from each pin's coordinates to the nearest town and state using a second offline lookup (`reverse_geocoder`), prints one row per place for reading through, and fails if any pin falls outside its expected country.
 
 ## Limitations
 
-- City coverage depends on the `city` field in the unified data. In the November 2026 snapshot about half of the Germany and India projects have no city, so they are counted in the side panel but not pinned.
+- City coverage depends on the `city` field in the unified data. In the November 2026 snapshot about half of the Germany and India projects have no city, so they are counted in the side panel but not pinned until a city is filled in (see above).
 - Regions and states given as a city (e.g. "Thuringia", "Ruhrgebiet", "Goa") are left unpinned rather than placed at a region's centre.
 - The unified data is dominated by the Civic Tech Field Guide, so India is likely under-represented; the side panel shows the counts so this stays visible.
 - `ambiguous_resolved` choices are usually right for well-known cities but should be read through in `review_needed.csv`.

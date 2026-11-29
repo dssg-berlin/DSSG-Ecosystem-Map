@@ -1,13 +1,16 @@
 """Select the Germany and India projects from civictech_unified and geocode them to city level.
 
 Usage:
-    python src/geocode.py [--input PATH] [--out DIR]
+    python src/geocode.py [--input PATH] [--out DIR] [--lookups city_lookups.csv]
 
 Writes to DIR (default: output/):
     de_in_projects.csv      every in-scope project, with its geocoding result
     de_in_projects.geojson  pinned projects only (one point per project)
     review_needed.csv       city values that were not found or had more than one possible place
     stats.md                counts used in the README and the map
+
+Cities looked up by hand go in city_lookups.csv (one row per project id); they are used in place of
+the dataset's city for that project. See the README.
 """
 import argparse
 import ast
@@ -96,6 +99,21 @@ def load_overrides(path):
     return out
 
 
+def load_lookups(path):
+    """{project id: (city, evidence_url)} from a filled-in lookup sheet. Rows without a city are skipped;
+    extra columns (as in output/city_lookup_todo.csv) are ignored."""
+    out = {}
+    if not Path(path).exists():
+        return out
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            pid = (row.get("id") or "").strip()
+            city = (row.get("city") or "").strip()
+            if pid and city:
+                out[pid] = (city, (row.get("evidence_url") or "").strip() or None)
+    return out
+
+
 def scope(row):
     """(map_country, scope_basis) for a project, or (None, None) if it is out of scope.
 
@@ -112,7 +130,8 @@ def scope(row):
     return None, None
 
 
-def run(df, gaz):
+def run(df, gaz, lookups=None):
+    lookups = lookups or {}
     rows = []
     for rec in df.to_dict("records"):
         map_country, basis = scope(rec)
@@ -121,16 +140,25 @@ def run(df, gaz):
         out = {k: rec.get(k) for k in KEEP_COLS if k in rec}
         out["map_country"] = map_country
         out["scope_basis"] = basis
-        if basis == "hq":
+        looked_up = lookups.get(rec.get("id")) if basis == "hq" else None
+        if looked_up:
+            out.update(city_source="lookup", city_lookup=looked_up[0], lookup_evidence=looked_up[1])
+            out.update(gaz.lookup(looked_up[0], map_country))
+        elif basis == "hq":
+            has_city = isinstance(rec.get("city"), str) and rec.get("city").strip() != ""
+            out.update(city_source="dataset" if has_city else None,
+                       city_lookup=None, lookup_evidence=None)
             out.update(gaz.lookup(rec.get("city"), map_country))
         else:
+            out.update(city_source=None, city_lookup=None, lookup_evidence=None)
             out.update(geocode_status="hq_outside", geonameid=None, geo_place=None, lat=None, lon=None,
                        city_token=None, n_candidates=0, candidate_places=None)
         out["geocode_precision"] = "city" if out["geocode_status"] in PINNED else None
         rows.append(out)
     cols = [k for k in KEEP_COLS if k in df.columns] + [
-        "map_country", "scope_basis", "geocode_status", "geonameid", "geo_place", "lat", "lon",
-        "city_token", "n_candidates", "candidate_places", "geocode_precision"]
+        "map_country", "scope_basis", "city_source", "city_lookup", "lookup_evidence", "geocode_status",
+        "geonameid", "geo_place", "lat", "lon", "city_token", "n_candidates", "candidate_places",
+        "geocode_precision"]
     res = pd.DataFrame(rows, columns=cols)
     res["geonameid"] = res["geonameid"].astype("Int64")
     return res
@@ -186,7 +214,9 @@ def write_stats(res, df, focus, path, input_path):
         m = res.geocode_status == st
         lines.append(f"| geocode: `{st}` | {cnt(m, 'Germany'):,} | {cnt(m, 'India'):,} |")
     pinned = res.geocode_precision == "city"
+    by_hand = res.geocode_precision.eq("city") & res.city_source.eq("lookup")
     lines.append(f"| **Pinned on the map** | **{cnt(pinned, 'Germany'):,}** | **{cnt(pinned, 'India'):,}** |")
+    lines.append(f"| of which the city was looked up by hand (`city_lookups.csv`) | {cnt(by_hand, 'Germany'):,} | {cnt(by_hand, 'India'):,} |")
     places = res[pinned].groupby("map_country").geonameid.nunique()
     lines.append(f"| Distinct places pinned | {int(places.get('Germany', 0)):,} | {int(places.get('India', 0)):,} |")
     lines.append(f"| Mention the country only in `geographic_focus` (not in scope) | {focus.get('Germany', 0):,} | {focus.get('India', 0):,} |")
@@ -208,13 +238,19 @@ def main():
     ap.add_argument("--input", default=str(DEFAULT_INPUT))
     ap.add_argument("--out", default=str(HERE / "output"))
     ap.add_argument("--overrides", default=str(HERE / "city_overrides.csv"))
+    ap.add_argument("--lookups", default=str(HERE / "city_lookups.csv"))
     a = ap.parse_args()
 
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     df = load(a.input)
     gaz = Gazetteer(overrides=load_overrides(a.overrides))
-    res = run(df, gaz)
+    lookups = load_lookups(a.lookups)
+    res = run(df, gaz, lookups)
+    unused = set(lookups) - set(res.loc[res.scope_basis == "hq", "id"])
+    if unused:
+        print(f"note: {len(unused)} id(s) in {Path(a.lookups).name} are not Germany/India-headquartered projects "
+              f"in this input and were not used: {', '.join(sorted(unused)[:10])}")
 
     flat = res.copy()
     for c in flat.columns:
@@ -223,7 +259,7 @@ def main():
     (out / "de_in_projects.geojson").write_text(json.dumps(to_geojson(res), ensure_ascii=False, default=jsonable),
                                                 encoding="utf-8")
     review = res[(res.scope_basis == "hq") & res.geocode_status.isin(["not_found", "ambiguous", "ambiguous_resolved"])]
-    (review.groupby(["map_country", "city", "geocode_status", "geo_place", "candidate_places"], dropna=False)
+    (review.groupby(["map_country", "city", "city_lookup", "geocode_status", "geo_place", "candidate_places"], dropna=False)
            .size().rename("projects").reset_index().sort_values("projects", ascending=False)
            .to_csv(out / "review_needed.csv", index=False))
     write_stats(res, df, focus_only_count(df), out / "stats.md", a.input)
