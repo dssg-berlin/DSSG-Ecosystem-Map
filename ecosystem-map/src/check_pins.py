@@ -25,8 +25,10 @@ def main():
 
     df = pd.read_csv(a.csv, dtype={"geonameid": "Int64"})
     pinned = df[df.geocode_precision == "city"]
-    places = (pinned.groupby(["map_country", "geo_place", "geonameid", "lat", "lon", "geocode_status"])
-                    .agg(projects=("id", "size"), city_values=("city", lambda s: "; ".join(sorted(set(s.astype(str)))[:3])))
+    places = (pinned.groupby(["map_country", "geonameid", "geo_place", "lat", "lon"])
+                    .agg(projects=("id", "size"),
+                         city_values=("city", lambda s: "; ".join(sorted(set(s.astype(str)))[:3])),
+                         geocode_status=("geocode_status", lambda s: "; ".join(sorted(set(s)))))
                     .reset_index())
     if places.empty:
         print("no pinned projects")

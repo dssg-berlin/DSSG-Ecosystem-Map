@@ -73,7 +73,8 @@ Add a row to `city_overrides.csv` with the country, the city value as it appears
 
 ## Limitations
 
-- City coverage depends on the `city` field in the unified data, so many projects (especially those without a city in their source) are counted but not pinned.
+- City coverage depends on the `city` field in the unified data. In the November 2026 snapshot about half of the Germany and India projects have no city, so they are counted in the side panel but not pinned.
+- Regions and states given as a city (e.g. "Thuringia", "Ruhrgebiet", "Goa") are left unpinned rather than placed at a region's centre.
 - The unified data is dominated by the Civic Tech Field Guide, so India is likely under-represented; the side panel shows the counts so this stays visible.
 - `ambiguous_resolved` choices are usually right for well-known cities but should be read through in `review_needed.csv`.
 
