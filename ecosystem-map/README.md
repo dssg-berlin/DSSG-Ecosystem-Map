@@ -74,7 +74,7 @@ About half of the Germany and India projects have no city in the source data. Th
 
 1. Run `./run.sh` and open `output/city_lookup_todo.csv` (it imports cleanly into Google Sheets or Excel). Each row is one project, with its `website` first and its `group` (where it came from) and `source_link` further along.
 2. For each project, find where it is based (an imprint/Impressum, "about" or contact page usually says) and type the city into `city`, with the page you used in `evidence_url`. Leave `city` empty if you can't tell; empty rows are skipped.
-3. Save the whole sheet as `city_lookups.csv` in this folder (only the `id`, `city` and `evidence_url` columns are read) and rerun `./run.sh`.
+3. Save the whole sheet as `city_lookups.csv` in this folder (only the `id`, `city` and `evidence_url` columns are read) and rerun `./run.sh`. A CSV from Google Sheets, Excel (including German Excel, which separates with semicolons) or LibreOffice all work; a file without `id` and `city` columns is refused with a message rather than silently ignored.
 
 A looked-up city is used in place of whatever city the dataset has for that project, and goes through the same matching as any other city, so a misspelt or unknown name stays off the map and shows up in `review_needed.csv` and again in the to-do sheet with a note. `de_in_projects.csv` records where each city came from in `city_source` (`dataset` or `lookup`), and `stats.md` counts how many pins came from lookups.
 

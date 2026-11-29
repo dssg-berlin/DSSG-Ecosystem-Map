@@ -137,6 +137,21 @@ def test_lookups():
     assert as_text("=HYPERLINK(1)") == "'=HYPERLINK(1)" and as_text("Berlin") == "Berlin"
 
 
+def test_lookups_saved_by_excel():
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / "city_lookups.csv"           # German Excel: semicolons, Windows encoding
+        f.write_bytes("name;id;city;evidence_url\nA;a;Köln;\nB;b;München;https://example.org\n".encode("cp1252"))
+        assert load_lookups(f) == {"a": ("Köln", None), "b": ("München", "https://example.org")}
+        f.write_text("\ufeffID,City\nc,Gießen\n", encoding="utf-8")   # UTF-8 with a BOM, capitalised headers
+        assert load_lookups(f) == {"c": ("Gießen", None)}
+        f.write_text("project,town\nd,Bonn\n", encoding="utf-8")
+        try:
+            load_lookups(f)
+            raise AssertionError("a sheet without id and city columns should be refused")
+        except ValueError:
+            pass
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

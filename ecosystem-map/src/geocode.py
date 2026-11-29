@@ -15,6 +15,7 @@ the dataset's city for that project. See the README.
 import argparse
 import ast
 import csv
+import io
 import json
 from collections import Counter
 from datetime import date
@@ -99,18 +100,35 @@ def load_overrides(path):
     return out
 
 
+def read_spreadsheet_csv(path):
+    """Rows of a CSV saved by Google Sheets, Excel or LibreOffice: UTF-8 or Windows/Mac Excel encoding,
+    separated by commas, or by semicolons or tabs as Excel does in German and other locales."""
+    raw = Path(path).read_bytes()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1252")
+    first = text.splitlines()[0] if text.strip() else ""
+    delimiter = max([",", ";", "\t"], key=first.count) if first else ","
+    reader = csv.DictReader(io.StringIO(text, newline=""), delimiter=delimiter)
+    rows = [{(k or "").strip().lower(): v for k, v in row.items()} for row in reader]
+    return [r.strip().lower() for r in (reader.fieldnames or [])], rows
+
+
 def load_lookups(path):
     """{project id: (city, evidence_url)} from a filled-in lookup sheet. Rows without a city are skipped;
     extra columns (as in output/city_lookup_todo.csv) are ignored."""
     out = {}
     if not Path(path).exists():
         return out
-    with open(path, newline="", encoding="utf-8-sig") as f:
-        for row in csv.DictReader(f):
-            pid = (row.get("id") or "").strip()
-            city = (row.get("city") or "").strip()
-            if pid and city:
-                out[pid] = (city, (row.get("evidence_url") or "").strip() or None)
+    header, rows = read_spreadsheet_csv(path)
+    if header and not {"id", "city"} <= set(header):
+        raise ValueError(f"{Path(path).name} needs 'id' and 'city' columns; its first row is {header}")
+    for row in rows:
+        pid = (row.get("id") or "").strip()
+        city = (row.get("city") or "").strip()
+        if pid and city:
+            out[pid] = (city, (row.get("evidence_url") or "").strip() or None)
     return out
 
 
