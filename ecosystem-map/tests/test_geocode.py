@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from gazetteer import Gazetteer  # noqa: E402
 from geocode import as_bool, as_list, load_lookups, load_overrides, run, scope  # noqa: E402
-from make_lookup_sheet import build as build_sheet  # noqa: E402
+from make_lookup_sheet import as_text, build as build_sheet  # noqa: E402
 
 GAZ = Gazetteer(overrides=load_overrides(ROOT / "city_overrides.csv"))
 
@@ -134,6 +134,7 @@ def test_lookups():
         flat.to_csv(Path(tmp) / "p.csv", index=False)
         sheet = build_sheet(Path(tmp) / "p.csv")
     assert list(sheet.id) == ["e"]                                 # only unpinned Germany/India HQ projects
+    assert as_text("=HYPERLINK(1)") == "'=HYPERLINK(1)" and as_text("Berlin") == "Berlin"
 
 
 if __name__ == "__main__":

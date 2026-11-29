@@ -60,21 +60,29 @@ def build(csv_path):
         return todo[name] if name in todo else pd.Series("", index=todo.index, dtype=object)
 
     tried = col("city_lookup").replace("", None)
+    # The columns a volunteer needs come first: what the project is, where to look, and what to fill in.
     out = pd.DataFrame({
-        "country": todo.map_country,
-        "group": todo.group,
-        "name": col("name"),
-        "organization": col("organization"),
-        "website": col("url"),
-        "source_link": col("source_urls").map(first_url),
-        "city_in_data": col("city"),
+        "name": col("name").map(as_text),
+        "website": col("url").map(as_text),
         # a lookup that was tried but not matched stays visible so it can be corrected
         "city": tried.fillna(""),
         "evidence_url": col("lookup_evidence").fillna(""),
         "note": tried.notna().map({True: "looked up, but not matched to a place: check spelling", False: ""}),
+        "country": todo.map_country,
+        "group": todo.group,
+        "organization": col("organization").map(as_text),
+        "source_link": col("source_urls").map(first_url).map(as_text),
+        "city_in_data": col("city").map(as_text),
         "id": todo.id,
     })
     return out
+
+
+def as_text(v):
+    """Keep a value that starts like a formula as text when the sheet is opened in a spreadsheet app."""
+    if isinstance(v, str) and v[:1] in ("=", "+", "-", "@"):
+        return "'" + v
+    return v
 
 
 def main():

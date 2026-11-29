@@ -72,7 +72,7 @@ Add a row to `city_overrides.csv` with the country, the city value as it appears
 
 About half of the Germany and India projects have no city in the source data. They can be filled in by hand:
 
-1. Run `./run.sh` and open `output/city_lookup_todo.csv` (it imports cleanly into Google Sheets or Excel). Each row is one project, grouped by where it came from, with its `website` and `source_link`.
+1. Run `./run.sh` and open `output/city_lookup_todo.csv` (it imports cleanly into Google Sheets or Excel). Each row is one project, with its `website` first and its `group` (where it came from) and `source_link` further along.
 2. For each project, find where it is based (an imprint/Impressum, "about" or contact page usually says) and type the city into `city`, with the page you used in `evidence_url`. Leave `city` empty if you can't tell; empty rows are skipped.
 3. Save the whole sheet as `city_lookups.csv` in this folder (only the `id`, `city` and `evidence_url` columns are read) and rerun `./run.sh`.
 
