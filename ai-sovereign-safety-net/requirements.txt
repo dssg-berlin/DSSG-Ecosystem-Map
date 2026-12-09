@@ -1,0 +1,8 @@
+streamlit>=1.67,<2
+networkx>=3.0,<4
+rank-bm25==0.2.2
+numpy>=1.25,<3
+openai>=3.60,<4
+httpx2>=2.16,<3
+certifi
+python-dotenv>=1,<2

@@ -1,0 +1,113 @@
+[
+  {
+    "check_id": "RC01-001",
+    "category": "Data Collection and Minimization",
+    "principle": "Data Minimization",
+    "rules": [
+      {
+        "rule_id": "EU-GDPR-5-1-c",
+        "jurisdiction": "EU",
+        "legal_source": "GDPR",
+        "article": "5(1)(c)",
+        "requirement": "Personal data must be limited to what is necessary for the processing purpose.",
+        "applicability": "Processing of personal data within the scope of GDPR.",
+        "applicable_from": "2018-05-25",
+        "source_file": "regulatory_sources/EU/GDPR.pdf"
+      },
+      {
+        "rule_id": "IN-DPDP-6-1",
+        "jurisdiction": "India",
+        "legal_source": "DPDP Act 2023",
+        "article": "Section 6(1)",
+        "requirement": "Consent must be limited to personal data necessary for the specified purpose.",
+        "applicability": "Consent-based processing within the scope of the DPDP Act.",
+        "applicable_from": "2027-05-13",
+        "source_file": "regulatory_sources/India/DPDP_Act_2023.pdf"
+      }
+    ]
+  },
+  {
+    "check_id": "RC01-002",
+    "category": "Data Collection and Minimization",
+    "principle": "Purpose Limitation",
+    "rules": [
+      {
+        "rule_id": "EU-GDPR-5-1-b",
+        "jurisdiction": "EU",
+        "legal_source": "GDPR",
+        "article": "5(1)(b)",
+        "requirement": "Personal data must be collected for specified, explicit and legitimate purposes and must not be further processed incompatibly with those purposes.",
+        "applicability": "Processing of personal data within the scope of GDPR, subject to applicable further-processing conditions and exceptions.",
+        "applicable_from": "2018-05-25",
+        "source_file": "regulatory_sources/EU/GDPR.pdf"
+      },
+      {
+        "rule_id": "IN-DPDP-4",
+        "jurisdiction": "India",
+        "legal_source": "DPDP Act 2023",
+        "article": "Section 4",
+        "requirement": "Personal data may be processed for a lawful purpose based on consent or certain legitimate uses.",
+        "applicability": "Processing within the scope of the DPDP Act.",
+        "applicable_from": "2027-05-13",
+        "source_file": "regulatory_sources/India/DPDP_Act_2023.pdf"
+      },
+      {
+        "rule_id": "IN-DPDP-6-1",
+        "jurisdiction": "India",
+        "legal_source": "DPDP Act 2023",
+        "article": "Section 6(1)",
+        "requirement": "Consent must be limited to personal data necessary for the specified purpose.",
+        "applicability": "Consent-based processing within the scope of the DPDP Act.",
+        "applicable_from": "2027-05-13",
+        "source_file": "regulatory_sources/India/DPDP_Act_2023.pdf"
+      }
+    ]
+  },
+  {
+    "check_id": "RC03-004",
+    "category": "Data Protection and Security",
+    "principle": "Unmasked PII Logging",
+    "rules": [
+      {
+        "rule_id": "EU-GDPR-5-1-c",
+        "jurisdiction": "EU",
+        "legal_source": "GDPR",
+        "article": "5(1)(c)",
+        "requirement": "Personal data must be limited to what is necessary for the processing purpose.",
+        "applicability": "Processing of personal data within the scope of GDPR.",
+        "applicable_from": "2018-05-25",
+        "source_file": "regulatory_sources/EU/GDPR.pdf"
+      },
+      {
+        "rule_id": "EU-GDPR-32-1",
+        "jurisdiction": "EU",
+        "legal_source": "GDPR",
+        "article": "32(1)",
+        "requirement": "Controllers and processors must implement technical and organisational security measures appropriate to the risk.",
+        "applicability": "Controllers and processors subject to GDPR.",
+        "applicable_from": "2018-05-25",
+        "source_file": "regulatory_sources/EU/GDPR.pdf"
+      },
+      {
+        "rule_id": "IN-DPDP-8-5",
+        "jurisdiction": "India",
+        "legal_source": "DPDP Act 2023",
+        "article": "Section 8(5)",
+        "requirement": "Data Fiduciaries must protect personal data by taking reasonable security safeguards to prevent personal data breaches.",
+        "applicability": "Data Fiduciaries subject to the DPDP Act.",
+        "applicable_from": "2027-05-13",
+        "source_file": "regulatory_sources/India/DPDP_Act_2023.pdf"
+      },
+      {
+        "rule_id": "IN-DPDP-RULE-6",
+        "jurisdiction": "India",
+        "legal_source": "DPDP Rules 2025",
+        "article": "Rule 6",
+        "requirement": "Reasonable security safeguards must include appropriate data security measures such as encryption, masking, obfuscation or tokenisation, together with applicable access controls and other safeguards.",
+        "applicability": "Data Fiduciaries subject to the applicable security safeguard requirements.",
+        "applicable_from": "2027-05-13",
+        "source_file": "regulatory_sources/India/DPDP_Rules_2025.pdf"
+      }
+    ]
+  }
+]
