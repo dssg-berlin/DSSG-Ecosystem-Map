@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ecosystem projects: Germany and India</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --line: #d1d9e0; --soft: #f6f8fa;
+    --accent: #0969da; --chip: #eef1f4; --ai: #8250df;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --line: #3d444d; --soft: #151b23;
+      --accent: #4493f8; --chip: #212830; --ai: #ab7df8;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header, .filters, .summary, footer { padding: 0 16px; max-width: 1400px; margin: 0 auto; }
+  header { padding-top: 20px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--muted); }
+  a { color: var(--accent); }
+  .filters { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+             margin-top: 16px; align-items: end; }
+  .filters label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
+  .filters input[type=search], .filters select {
+    font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 8px; min-width: 0; }
+  .filters .search { grid-column: 1 / -1; }
+  .checks { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; padding: 6px 0; }
+  .checks label { flex-direction: row; align-items: center; gap: 6px; font-size: 13px; color: var(--fg); }
+  .summary { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 12px; color: var(--muted); }
+  .summary strong { color: var(--fg); }
+  button { font: inherit; color: var(--fg); background: var(--soft); border: 1px solid var(--line);
+           border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  .wrap { max-width: 1400px; margin: 12px auto 0; padding: 0 16px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 900px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--line); }
+  th { position: sticky; top: 0; background: var(--soft); font-size: 12px; color: var(--muted);
+       white-space: nowrap; cursor: pointer; user-select: none; }
+  th[aria-sort=ascending]::after { content: " ▲"; }
+  th[aria-sort=descending]::after { content: " ▼"; }
+  td.name { min-width: 260px; max-width: 360px; }
+  td.name .title { font-weight: 600; }
+  td.name .desc { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  td.cats { max-width: 240px; }
+  .chip { display: inline-block; background: var(--chip); border-radius: 10px; padding: 0 7px;
+          margin: 0 4px 3px 0; font-size: 12px; white-space: nowrap; }
+  .chip.ai { color: var(--ai); font-weight: 600; }
+  .more { color: var(--muted); font-size: 12px; }
+  .src a { display: block; font-size: 12px; white-space: nowrap; }
+  .nomap { color: var(--muted); font-size: 12px; }
+  .empty { padding: 24px 16px; color: var(--muted); text-align: center; }
+  footer { margin: 20px auto 32px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ecosystem projects: Germany and India</h1>
+  <p>Civic tech and public-interest technology projects based in Germany or India.
+     <span id="mapLink"></span></p>
+</header>
+
+<section class="filters" aria-label="Filters">
+  <label class="search">Search name, organisation, description or category
+    <input type="search" id="q" placeholder="e.g. open data, Berlin, health" autocomplete="off">
+  </label>
+  <label>Country <select id="country"></select></label>
+  <label>Status <select id="status"></select></label>
+  <label>Organisation type <select id="orgType"></select></label>
+  <label>Category <select id="category"></select></label>
+  <div class="checks">
+    <label><input type="checkbox" id="ai"> AI-related only</label>
+    <label><input type="checkbox" id="onMap"> On the map only</label>
+  </div>
+</section>
+
+<div class="summary">
+  <span id="count"></span>
+  <button type="button" id="reset">Reset filters</button>
+  <button type="button" id="download">Download shown rows (CSV)</button>
+</div>
+
+<div class="wrap">
+  <table>
+    <thead>
+      <tr>
+        <th data-key="name" scope="col">Project</th>
+        <th data-key="org" scope="col">Organisation</th>
+        <th data-key="city" scope="col">City</th>
+        <th data-key="country" scope="col">Country</th>
+        <th data-key="status" scope="col">Status</th>
+        <th data-key="orgType" scope="col">Type</th>
+        <th data-key="categories" scope="col">Categories</th>
+        <th data-key="year" scope="col">Started</th>
+        <th data-key="sources" scope="col">Listed in</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="empty" id="empty" hidden>No projects match these filters.</div>
+</div>
+
+<footer>
+  Generated <span id="generated"></span>. Data: the unified civic tech dataset
+  (Civic Tech Field Guide, HIIG Public Interest AI, Civic Data Lab, Code for Germany and other sources; see
+  <code>civictech-unified/README.md</code> for each source's terms). Status, type and categories are as reported by
+  the sources and not verified. City is the headquarters city, not where a project works.
+</footer>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+(function () {
+  "use strict";
+  var DATA = JSON.parse(document.getElementById("data").textContent);
+  var records = DATA.records;
+  var MAX_CHIPS = 4;
+  var state = { q: "", country: "", status: "", orgType: "", category: "", ai: false, onMap: false,
+                sortKey: "name", sortDir: 1 };
+
+  // Lower-cased text used by the search box, built once per record.
+  records.forEach(function (r) {
+    r._text = [r.name, r.org, r.desc, r.city, r.categories.join(" ")].join(" ").toLowerCase();
+    r._sortName = r.name.replace(/^[^\p{L}\p{N}]+/u, "").toLowerCase() || r.name.toLowerCase();
+  });
+
+  function el(tag, attrs, text) {
+    var node = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function fillSelect(id, entries, allLabel) {
+    var select = document.getElementById(id);
+    select.appendChild(el("option", { value: "" }, allLabel));
+    entries.forEach(function (e) { select.appendChild(el("option", { value: e[0] }, e[0] + " (" + e[1] + ")")); });
+    select.addEventListener("change", function () { state[id] = select.value; update(); });
+  }
+
+  fillSelect("country", DATA.facets.country, "All countries");
+  fillSelect("status", DATA.facets.status, "Any status");
+  fillSelect("orgType", DATA.facets.orgType, "Any type");
+  fillSelect("category", DATA.facets.category, "Any category");
+
+  var q = document.getElementById("q");
+  var timer = null;
+  q.addEventListener("input", function () {
+    clearTimeout(timer);
+    timer = setTimeout(function () { state.q = q.value.trim().toLowerCase(); update(); }, 120);
+  });
+  ["ai", "onMap"].forEach(function (id) {
+    var box = document.getElementById(id);
+    box.addEventListener("change", function () { state[id] = box.checked; update(); });
+  });
+
+  document.querySelectorAll("th[data-key]").forEach(function (th) {
+    th.addEventListener("click", function () {
+      var key = th.getAttribute("data-key");
+      state.sortDir = state.sortKey === key ? -state.sortDir : 1;
+      state.sortKey = key;
+      update();
+    });
+  });
+
+  document.getElementById("reset").addEventListener("click", function () {
+    q.value = "";
+    ["country", "status", "orgType", "category"].forEach(function (id) { document.getElementById(id).value = ""; });
+    ["ai", "onMap"].forEach(function (id) { document.getElementById(id).checked = false; });
+    state = { q: "", country: "", status: "", orgType: "", category: "", ai: false, onMap: false,
+              sortKey: "name", sortDir: 1 };
+    update();
+  });
+
+  function matches(r) {
+    if (state.country && r.country !== state.country) return false;
+    if (state.status && r.status !== state.status) return false;
+    if (state.orgType && r.orgType !== state.orgType) return false;
+    if (state.category && r.categories.indexOf(state.category) < 0) return false;
+    if (state.ai && !r.ai) return false;
+    if (state.onMap && !r.onMap) return false;
+    if (state.q) {
+      var terms = state.q.split(/\s+/);
+      for (var i = 0; i < terms.length; i++) if (r._text.indexOf(terms[i]) < 0) return false;
+    }
+    return true;
+  }
+
+  function sortValue(r, key) {
+    if (key === "categories") return r.categories.length;
+    if (key === "sources") return r.sources.length;
+    if (key === "year") return r.year == null ? null : r.year;
+    if (key === "name") return r._sortName;
+    var v = r[key];
+    return v ? String(v).toLowerCase() : null;
+  }
+
+  function compare(a, b) {
+    var x = sortValue(a, state.sortKey), y = sortValue(b, state.sortKey);
+    // Empty values always go last, whichever direction.
+    if (x === null && y === null) return a._sortName.localeCompare(b._sortName);
+    if (x === null) return 1;
+    if (y === null) return -1;
+    if (x < y) return -state.sortDir;
+    if (x > y) return state.sortDir;
+    return a._sortName.localeCompare(b._sortName);
+  }
+
+  function row(r) {
+    var tr = el("tr");
+
+    var name = el("td", { "class": "name" });
+    var title = el("div", { "class": "title" });
+    if (r.url) {
+      title.appendChild(el("a", { href: r.url, target: "_blank", rel: "noopener noreferrer" }, r.name));
+    } else {
+      title.textContent = r.name;
+    }
+    if (r.ai) { title.appendChild(document.createTextNode(" ")); title.appendChild(el("span", { "class": "chip ai" }, "AI")); }
+    name.appendChild(title);
+    if (r.desc) name.appendChild(el("div", { "class": "desc" }, r.desc));
+    tr.appendChild(name);
+
+    tr.appendChild(el("td", null, r.org));
+    var city = el("td", null, r.city);
+    if (!r.onMap) { city.appendChild(el("div", { "class": "nomap" }, "not on map")); }
+    tr.appendChild(city);
+    tr.appendChild(el("td", null, r.country));
+    tr.appendChild(el("td", null, r.status));
+    tr.appendChild(el("td", null, r.orgType));
+
+    var cats = el("td", { "class": "cats" });
+    r.categories.slice(0, MAX_CHIPS).forEach(function (c) { cats.appendChild(el("span", { "class": "chip" }, c)); });
+    if (r.categories.length > MAX_CHIPS) {
+      cats.appendChild(el("span", { "class": "more", title: r.categories.slice(MAX_CHIPS).join(", ") },
+                          "+" + (r.categories.length - MAX_CHIPS)));
+    }
+    tr.appendChild(cats);
+
+    tr.appendChild(el("td", null, r.year == null ? "" : String(r.year)));
+
+    var src = el("td", { "class": "src" });
+    r.sources.forEach(function (s) {
+      src.appendChild(el("a", { href: s.url, target: "_blank", rel: "noopener noreferrer" }, s.label));
+    });
+    tr.appendChild(src);
+    return tr;
+  }
+
+  var shown = [];
+  function update() {
+    shown = records.filter(matches).sort(compare);
+    var body = document.getElementById("rows");
+    var frag = document.createDocumentFragment();
+    shown.forEach(function (r) { frag.appendChild(row(r)); });
+    body.replaceChildren(frag);
+    document.getElementById("empty").hidden = shown.length > 0;
+
+    var count = document.getElementById("count");
+    count.replaceChildren(el("strong", null, String(shown.length)),
+                          document.createTextNode(" of " + records.length + " projects"));
+
+    document.querySelectorAll("th[data-key]").forEach(function (th) {
+      if (th.getAttribute("data-key") === state.sortKey) {
+        th.setAttribute("aria-sort", state.sortDir === 1 ? "ascending" : "descending");
+        th.setAttribute("title", "Sorted; click to reverse");
+      } else {
+        th.removeAttribute("aria-sort");
+      }
+    });
+  }
+
+  function csvCell(v) {
+    var s = v == null ? "" : String(v);
+    // Leading =, +, - or @ would be run as a formula by spreadsheet apps.
+    if (/^[=+\-@]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  document.getElementById("download").addEventListener("click", function () {
+    var header = ["id", "name", "url", "organization", "city", "country", "status", "org_type",
+                  "categories", "ai_related", "start_year", "on_map", "source_urls"];
+    var lines = [header.join(",")];
+    shown.forEach(function (r) {
+      lines.push([r.id, r.name, r.url, r.org, r.city, r.country, r.status, r.orgType,
+                  r.categories.join(" | "), r.ai, r.year, r.onMap,
+                  r.sources.map(function (s) { return s.url; }).join(" | ")].map(csvCell).join(","));
+    });
+    var blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    var a = el("a", { href: URL.createObjectURL(blob), download: "ecosystem_projects_filtered.csv" });
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  });
+
+  document.getElementById("generated").textContent = DATA.generated;
+  if (DATA.mapLink) {
+    var link = document.getElementById("mapLink");
+    link.appendChild(document.createTextNode("See them on the "));
+    link.appendChild(el("a", { href: DATA.mapLink }, "map"));
+    link.appendChild(document.createTextNode("."));
+  }
+
+  update();
+})();
+</script>
+</body>
+</html>
